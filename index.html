@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <style>
-        /* NEW: CSS Variables for Light/Dark Theme Switching */
+        /* CSS Variables for Light/Dark Theme Switching */
         :root {
             --bg-color: #f8f9fa;
             --text-color: #212529;
@@ -62,6 +62,14 @@
         th { background-color: var(--table-head); }
         
         .result-box { margin-top: 20px; padding: 15px; background-color: var(--result-bg); border-radius: 5px; display: none; border-left: 5px solid #007bff; }
+
+        /* --- MOBILE RESPONSIVENESS --- */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5rem !important; text-align: center; }
+            .grid { display: flex; flex-direction: column; width: 100%; gap: 5px; }
+            input[type="number"], button { width: 100%; }
+            .header-nav { flex-direction: column; gap: 15px; }
+        }
     </style>
 </head>
 <body>
@@ -93,20 +101,23 @@
     <div class="card">
         <div id="printable-area">
             <h2>FDB Load Schedule</h2>
-            <table id="schedule-table">
-                <thead>
-                    <tr>
-                        <th>Branch</th>
-                        <th>Load Desc.</th>
-                        <th>Power (VA)</th>
-                        <th>Current (A)</th>
-                        <th>Breaker (AT)</th>
-                        <th>Wire (THHN)</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body">
-                </tbody>
-            </table>
+            
+            <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%;">
+                <table id="schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Branch</th>
+                            <th>Load Desc.</th>
+                            <th>Power (VA)</th>
+                            <th>Current (A)</th>
+                            <th>Breaker (AT)</th>
+                            <th>Wire (THHN)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                    </tbody>
+                </table>
+            </div>
 
             <div id="main-output" class="result-box">
                 <h3>Main Service Feeder Specs</h3>
@@ -129,7 +140,6 @@
         let panelBoard = [];
         let branchCounter = 1;
 
-        // NEW: Dark Mode Toggle Logic
         function toggleTheme() {
             document.body.classList.toggle("dark-mode");
         }
@@ -156,7 +166,7 @@
 
             let branchData = {
                 id: branchCounter,
-                desc: `${loQty} LO, ${coQty} CO, ${acuVA} VA Motor`,
+                desc: `${loQty} LO, ${coQty} CO, ${acuVA} motor`,
                 nonContVA: nonContinuousVA,
                 contVA: continuousVA,
                 totalVA: totalVA,
@@ -216,52 +226,39 @@
             document.getElementById("export-btn").style.display = "block";
         }
 
-        // NEW: Memory Wipe (Reset Array)
         function clearPanel() {
-            panelBoard = []; // Empty the array
-            branchCounter = 1; // Reset the branch ID
+            panelBoard = []; 
+            branchCounter = 1; 
             
-            // Clear the HTML interface
             document.getElementById("table-body").innerHTML = "";
             document.getElementById("main-output").style.display = "none";
             document.getElementById("export-btn").style.display = "none";
             
-            // Reset inputs
             document.getElementById("lo-qty").value = 0;
             document.getElementById("co-qty").value = 0;
             document.getElementById("acu-va").value = 0;
         }
 
         function exportPDF() {
-            // 1. Temporarily disable the smooth CSS transition
             document.body.style.transition = "none";
             
             let wasDarkMode = document.body.classList.contains("dark-mode");
             if (wasDarkMode) document.body.classList.remove("dark-mode");
 
-            // 2. ROOT CAUSE FIX: Scroll to the absolute top before capturing 
-            // to prevent the html2canvas offset bug.
             window.scrollTo(0, 0);
 
-            // 3. Add a short delay to let the browser repaint
             setTimeout(() => {
                 const element = document.getElementById('printable-area');
                 const opt = {
                     margin:       0.5,
                     filename:     'FDB_Load_Schedule.pdf',
                     image:        { type: 'jpeg', quality: 0.98 },
-                    // ROOT CAUSE FIX: explicitly define scrollY and backgroundColor
                     html2canvas:  { scale: 2, scrollY: 0, backgroundColor: '#ffffff' }, 
                     jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
                 };
                 
-                // 4. Generate the PDF
                 html2pdf().set(opt).from(element).save().then(() => {
-                    
-                    // 5. Restore Dark Mode if it was on
                     if (wasDarkMode) document.body.classList.add("dark-mode");
-                    
-                    // 6. Restore the smooth CSS transitions
                     setTimeout(() => {
                         document.body.style.transition = "background-color 0.3s, color 0.3s";
                     }, 50);
